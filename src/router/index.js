@@ -8,6 +8,7 @@ import AdminDonate from '@/components/admin_pages/AdminDonate.vue'
 import AdminExpenses from '@/components/admin_pages/AdminExpenses.vue'
 import AdminProjects from '@/components/admin_pages/AdminProjects.vue'
 import ProjectDetails from '@/components/admin_pages/ProjectDetails.vue'
+import LogInPage from '@/components/admin_pages/LogInPage.vue';
 
 const routes = [
   {
@@ -49,6 +50,11 @@ const routes = [
     path:'/ProjectDetails/:id',
     name:'ProjectDetails',
     component:ProjectDetails
+  },
+    {
+    path:'/LogInPage',
+    name:'LogInPage',
+    component:LogInPage
   }
 ]
 

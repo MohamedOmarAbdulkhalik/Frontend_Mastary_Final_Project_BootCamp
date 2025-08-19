@@ -21,7 +21,7 @@
       >
       <router-link
         class="text-[#bb8e4a] dark:text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white transition-colors"
-        to="/Dashboard"
+        to="/LogInPage"
         >Dashboard</router-link
       >
     </nav>
