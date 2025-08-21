@@ -9,6 +9,7 @@ import AdminExpenses from '@/components/admin_pages/AdminExpenses.vue'
 import AdminProjects from '@/components/admin_pages/AdminProjects.vue'
 import ProjectDetails from '@/components/admin_pages/ProjectDetails.vue'
 import LogInPage from '@/components/admin_pages/LogInPage.vue';
+import User from '@/components/admin_pages/User.vue'
 
 const routes = [
   {
@@ -55,6 +56,11 @@ const routes = [
     path:'/LogInPage',
     name:'LogInPage',
     component:LogInPage
+  },
+      {
+    path:'/User',
+    name:'User',
+    component:User
   }
 ]
 

@@ -10,29 +10,35 @@
 
       <!-- Links in larg screen -->
       <nav class="hidden md:flex gap-6">
-        <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
-          to="/">Home</router-link>
-        <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
-          to="/Projects">Projects</router-link>
-           <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+
+           <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
             to="/Dashboard" @click="closeOnMobile">
             Dashboard
           </router-link>
 
-          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+          <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
             to="/AdminProjects" @click="closeOnMobile">
-            Admin Projects
+            Projects
           </router-link>
 
-          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white" to="/AdminDonate"
+          <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white" to="/AdminDonate"
             @click="closeOnMobile">
             Donations
           </router-link>
 
-          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+          <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
             to="/AdminExpenses" @click="closeOnMobile">
             Expenses
           </router-link>
+
+            <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
+            to="/User" @click="closeOnMobile">
+            Manage Users
+          </router-link>
+
+          <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
+          to="/">Log Out</router-link>
+
       </nav>
       <!-- dark mode button -->
       <button @click="toggleDarkMode" class="hidden md:block">
@@ -74,19 +80,6 @@
 
         <nav class="flex flex-col gap-4 p-4">
           <!-- links in mobile -->
-          <router-link class="md:hidden text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white" to="/"
-            @click="closeOnMobile">
-            Home
-          </router-link>
-
-          <router-link class="md:hidden text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
-            to="/Projects" @click="closeOnMobile">
-            Projects
-          </router-link>
-
-
-
-          <!-- admin links in mobile -->
 
           <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
             to="/Dashboard" @click="closeOnMobile">
@@ -95,7 +88,7 @@
 
           <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
             to="/AdminProjects" @click="closeOnMobile">
-            Admin Projects
+            Projects
           </router-link>
 
           <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white" to="/AdminDonate"
@@ -107,6 +100,14 @@
             to="/AdminExpenses" @click="closeOnMobile">
             Expenses
           </router-link>
+
+            <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+            to="/User" @click="closeOnMobile">
+            Manage Users
+          </router-link>
+
+          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+          to="/">Log Out</router-link>
 
           <button @click="toggleDarkMode"
             class="block md:hidden text-[#bb8e4a] font-bold py-2 px-3 rounded-lg border border-[#bb8e4a] hover:bg-[#bb8e4a] hover:text-white transition">

@@ -127,7 +127,7 @@
       >
       <router-link
         class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
-        to="/Dashboard"
+        to="/LogInPage"
         @click="isMenuOpen = false"
         >Dashboard</router-link
       >
