@@ -14,8 +14,25 @@
           to="/">Home</router-link>
         <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
           to="/Projects">Projects</router-link>
-        <router-link class="text-[#bb8e4a] font-bold text-xl hover:text-black dark:hover:text-white"
-          to="/Dashboard">Dashboard</router-link>
+           <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+            to="/Dashboard" @click="closeOnMobile">
+            Dashboard
+          </router-link>
+
+          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+            to="/AdminProjects" @click="closeOnMobile">
+            Admin Projects
+          </router-link>
+
+          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white" to="/AdminDonate"
+            @click="closeOnMobile">
+            Donations
+          </router-link>
+
+          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+            to="/AdminExpenses" @click="closeOnMobile">
+            Expenses
+          </router-link>
       </nav>
       <!-- dark mode button -->
       <button @click="toggleDarkMode" class="hidden md:block">
@@ -44,7 +61,7 @@
     <div class="flex flex-1">
 
       <aside :class="[
-        'fixed md:static top-16 left-0 w-56 bg-white dark:bg-gray-900 shadow-lg z-40 transition-transform duration-300',
+        'md:hidden fixed md:static top-16 left-0 w-56 bg-white dark:bg-gray-900 shadow-lg z-40 transition-transform duration-300',
         isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
       ]">
         <div
@@ -67,12 +84,15 @@
             Projects
           </router-link>
 
-          <router-link class="md:hidden text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
+
+
+          <!-- admin links in mobile -->
+
+          <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
             to="/Dashboard" @click="closeOnMobile">
             Dashboard
           </router-link>
 
-          <!-- admin links in mobile -->
           <router-link class="text-[#bb8e4a] font-bold text-lg hover:text-black dark:hover:text-white"
             to="/AdminProjects" @click="closeOnMobile">
             Admin Projects
