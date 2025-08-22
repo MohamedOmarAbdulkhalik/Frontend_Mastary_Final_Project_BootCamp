@@ -81,7 +81,7 @@
             <tbody>
               <tr
                 v-for="(user, index) in users"
-                :key="user.id"
+                :key="user.user_id"
                 class="text-center"
               >
                 <td class="border p-2">{{ user.full_name }}</td>
@@ -129,7 +129,7 @@ const users = ref([]);
 const editIndex = ref(null);
 
 const form = ref({
-  id: null,
+  user_id: null,
   full_name: "",
   email: "",
   password: "",
@@ -144,7 +144,10 @@ const fetchUsers = async () => {
     const res = await fetch(`${API_BASE}/list`);
     const data = await res.json();
     if (data.status === "success") {
-      users.value = data.users;
+      users.value = data.users.map(user => ({
+        ...user,
+        is_active: Boolean(user.is_active) // التحويل إلى boolean
+      }));
     } else {
       console.error(data.message);
     }
@@ -164,7 +167,7 @@ const saveUser = async () => {
 
     if (editIndex.value !== null) {
       // 
-      url = `${API_BASE}/update/${form.value.id}`;
+      url = `${API_BASE}/update/${form.value.user_id}`;
       method = "POST";
       if (!body.password) delete body.password; 
     }
@@ -201,7 +204,7 @@ const deleteUser = async (index) => {
   if (!confirm("Are you sure you want to delete this user?")) return;
 
   try {
-    const userId = users.value[index].id;
+    const userId = users.value[index].user_id;
     const res = await fetch(`${API_BASE}/delete/${userId}`, {
       method: "POST",
     });
@@ -221,6 +224,6 @@ const deleteUser = async (index) => {
 // ===== Reset Form =====
 const resetForm = () => {
   editIndex.value = null;
-  form.value = { id: null, full_name: "", email: "", password: "", is_active: true };
+  form.value = { user_id: null, full_name: "", email: "", password: "", is_active: true };
 };
 </script>
