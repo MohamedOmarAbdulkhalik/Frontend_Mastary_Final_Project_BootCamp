@@ -1,6 +1,5 @@
 <template>
     <AdminLayout>
-
     <div class="min-h-screen flex flex-col items-center px-4 py-10">
         <h2 class="text-3xl md:text-4xl p-4 font-extrabold text-gray-900 mb-8 text-center">
             Manage Projects
@@ -21,7 +20,7 @@
                     class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"
                     required></textarea>
 
-                <input v-model.number="form.neededFund" type="number" placeholder="Needed Fund ($)"
+                <input v-model.number="form.needed_fund" type="number" placeholder="Needed Fund ($)"
                     class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required />
 
                 <button type="submit"
@@ -49,7 +48,7 @@
                     </p>
 
                     <div class="space-y-1 text-sm mb-4 bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
-                        <p><span class="font-semibold">Needed Fund:</span> ${{ project.neededFund }}</p>
+                        <p><span class="font-semibold">Needed Fund:</span> ${{ project.needed_fund }}</p>
                         <p><span class="font-semibold">Funds Received:</span> ${{ project.fundsReceived }}</p>
                         <p><span class="font-semibold">Expenses:</span> ${{ project.expenses }}</p>
                     </div>
@@ -63,7 +62,7 @@
                             class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg transition">
                             🗑 Delete
                         </button>
-                        <button @click="$router.push(`/ProjectDetails/${project.id}`)"
+                        <button @click="viewProject(project.id)"
                             class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg transition">
                             🔍 View
                         </button>
@@ -80,55 +79,127 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, onMounted } from "vue";
 import AdminLayout from "./components/AdminLayout.vue";
+import { useRouter } from "vue-router";
 
+const router = useRouter();
 const projects = ref([]);
+const editIndex = ref(null);
+
 const form = ref({
     id: null,
     name: "",
     description: "",
-    neededFund: null,
+    needed_fund: null,
     fundsReceived: 0,
     expenses: 0,
 });
-const editIndex = ref(null);
 
-onMounted(() => {
-    const storedProjects = localStorage.getItem("projects");
-    if (storedProjects) {
-        projects.value = JSON.parse(storedProjects);
+const API_BASE = "http://molocal/4-%20Backend-Phase/Final_Project/public/project";
+
+// ===== Fetch Projects =====
+const fetchProjects = async () => {
+    try {
+        const res = await fetch(`${API_BASE}/list`);
+        const data = await res.json();
+        if (data.status === "success") {
+            projects.value = data.projects;
+        } else {
+            console.error(data.message);
+        }
+    } catch (e) {
+        console.error("Error fetching projects:", e);
     }
-});
-
-watch(
-    projects,
-    (newVal) => {
-        localStorage.setItem("projects", JSON.stringify(newVal));
-    },
-    { deep: true }
-);
-
-const saveProject = () => {
-    if (editIndex.value !== null) {
-        projects.value[editIndex.value] = { ...form.value };
-        editIndex.value = null;
-    } else {
-        const newId = Date.now();
-        projects.value.push({ ...form.value, id: newId });
-    }
-
-    form.value = { id: null, name: "", description: "", neededFund: null, fundsReceived: 0, expenses: 0 };
 };
 
+onMounted(fetchProjects);
+
+// ===== Save Project =====
+const saveProject = async () => {
+    try {
+        let url = `${API_BASE}/add`;
+        let method = "POST";
+        let body = { 
+            name: form.value.name,
+            description: form.value.description,
+            needed_fund: form.value.needed_fund
+        };
+
+        if (editIndex.value !== null) {
+            url = `${API_BASE}/update/${form.value.id}`;
+            method = "POST";
+        }
+
+        console.log("Sending request to:", url);
+        console.log("Request body:", body);
+
+        const res = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+
+        // الحصول على النص الخام أولاً للتحقق
+        const rawResponse = await res.text();
+        console.log("Raw response:", rawResponse);
+        
+        try {
+            const data = JSON.parse(rawResponse);
+            if (data.status === "success") {
+                alert(data.message);
+                fetchProjects();
+                resetForm();
+            } else {
+                alert(data.message || "حدث خطأ");
+            }
+        } catch (e) {
+            console.error("JSON parse error:", e, "Raw response:", rawResponse);
+            alert("استجابة غير متوقعة من الخادم: " + rawResponse.substring(0, 100));
+        }
+        
+    } catch (e) {
+        console.error("Error saving project:", e);
+        alert("حدث خطأ أثناء الاتصال بالـ backend");
+    }
+};
+
+// ===== Edit Project =====
 const editProject = (index) => {
     form.value = { ...projects.value[index] };
     editIndex.value = index;
 };
 
-const deleteProject = (index) => {
-    if (confirm("Are you sure you want to delete this project?")) {
-        projects.value.splice(index, 1);
+// ===== Delete Project =====
+const deleteProject = async (index) => {
+    if (!confirm("Are you sure you want to delete this project?")) return;
+
+    try {
+        const projectId = projects.value[index].id;
+        const res = await fetch(`${API_BASE}/delete/${projectId}`, {
+            method: "POST",
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+            alert(data.message);
+            fetchProjects();
+        } else {
+            alert(data.message || "حدث خطأ أثناء الحذف");
+        }
+    } catch (e) {
+        console.error("Error deleting project:", e);
+        alert("حدث خطأ أثناء الاتصال بالـ backend");
     }
+};
+
+// ===== View Project =====
+const viewProject = (id) => {
+    router.push(`/ProjectDetails/${id}`);
+};
+
+// ===== Reset Form =====
+const resetForm = () => {
+    editIndex.value = null;
+    form.value = { id: null, name: "", description: "", needed_fund: null, fundsReceived: 0, expenses: 0 };
 };
 </script>
