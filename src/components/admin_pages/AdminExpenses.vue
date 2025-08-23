@@ -1,6 +1,6 @@
 <template>
   <AdminLayout>
-    <div class="container mx-auto  py-10 flex flex-col items-center gap-10">
+    <div class="container mx-auto py-10 flex flex-col items-center gap-10">
       <h2 class="text-3xl p-4 font-extrabold text-gray-900 text-center">
         Manage Expenses
       </h2>
@@ -18,6 +18,7 @@
         <select
           v-model="selectedProjectId"
           class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500"
+          @change="loadProjectExpenses"
         >
           <option value="">-- Choose Project --</option>
           <option v-for="p in projects" :key="p.id" :value="p.id">
@@ -38,10 +39,10 @@
         </h3>
 
         <p class="text-center text-sm mb-6 text-gray-700 dark:text-gray-300">
-          <strong>Funds Received:</strong> ${{ selectedProject.fundsReceived }} |
-          <strong>Current Expenses:</strong> ${{ selectedProject.expenses || 0 }} |
+          <strong>Funds Received:</strong> ${{ selectedProject.funds_received }} |
+          <strong>Current Expenses:</strong> ${{ totalExpenses }} |
           <strong>Remaining:</strong>
-          ${{ selectedProject.fundsReceived - (selectedProject.expenses || 0) }}
+          ${{ selectedProject.funds_received - totalExpenses }}
         </p>
 
         <!-- expenses table -->
@@ -50,16 +51,15 @@
             <tr>
               <th class="p-2 border">Description</th>
               <th class="p-2 border">Amount ($)</th>
+              <th class="p-2 border">Date</th>
               <th class="p-2 border">Actions</th>
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="exp in getProjectExpenses(selectedProject.id)"
-              :key="exp.id"
-            >
+            <tr v-for="exp in expenses" :key="exp.id">
               <td class="border p-2">{{ exp.description }}</td>
               <td class="border p-2">${{ exp.amount }}</td>
+              <td class="border p-2">{{ formatDate(exp.date) }}</td>
               <td class="border p-2 flex gap-2 justify-center">
                 <button
                   @click="editExpense(exp)"
@@ -75,10 +75,8 @@
                 </button>
               </td>
             </tr>
-            <tr
-              v-if="getProjectExpenses(selectedProject.id).length === 0"
-            >
-              <td colspan="3" class="text-center text-gray-500 p-3">
+            <tr v-if="expenses.length === 0">
+              <td colspan="4" class="text-center text-gray-500 p-3">
                 No expenses yet.
               </td>
             </tr>
@@ -98,6 +96,7 @@
             v-model.number="expenseForm.amount"
             type="number"
             min="1"
+            step="0.01"
             placeholder="Expense Amount ($)"
             class="w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500"
             required
@@ -119,7 +118,6 @@
   </AdminLayout>
 </template>
 
-
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import AdminLayout from "./components/AdminLayout.vue";
@@ -127,93 +125,152 @@ import AdminLayout from "./components/AdminLayout.vue";
 const projects = ref([]);
 const expenses = ref([]);
 const selectedProjectId = ref("");
+const selectedProject = ref(null);
 const expenseForm = ref({ description: "", amount: null });
 const editingExpenseId = ref(null);
 const errorMessage = ref("");
 
-// load data
-onMounted(() => {
-  const storedProjects = localStorage.getItem("projects");
-  if (storedProjects) projects.value = JSON.parse(storedProjects);
+const API_BASE = "http://molocal/4-%20Backend-Phase/Final_Project/public";
+const EXPENSES_API = `${API_BASE}/expenses`;
+const PROJECTS_API = `${API_BASE}/project`;
 
-  const storedExpenses = localStorage.getItem("expenses");
-  if (storedExpenses) expenses.value = JSON.parse(storedExpenses);
+// computed properties
+const totalExpenses = computed(() => {
+  return expenses.value.reduce((total, exp) => total + parseFloat(exp.amount), 0);
 });
 
-const selectedProject = computed(() =>
-  projects.value.find((p) => p.id === selectedProjectId.value) || null
-);
-
-const saveData = () => {
-  localStorage.setItem("projects", JSON.stringify(projects.value));
-  localStorage.setItem("expenses", JSON.stringify(expenses.value));
+// load projects
+const loadProjects = async () => {
+  try {
+    const res = await fetch(`${PROJECTS_API}/list`);
+    const data = await res.json();
+    if (data.status === "success") {
+      projects.value = data.projects;
+    }
+  } catch (e) {
+    console.error("Error loading projects:", e);
+  }
 };
 
-const getProjectExpenses = (projectId) =>
-  expenses.value.filter((e) => e.projectId === projectId);
+// load expenses for selected project
+const loadProjectExpenses = async () => {
+  if (!selectedProjectId.value) return;
+  
+  try {
+    const res = await fetch(`${EXPENSES_API}/list/${selectedProjectId.value}`);
+    const data = await res.json();
+    
+    if (data.status === "success") {
+      expenses.value = data.expenses;
+      // Find the selected project
+      selectedProject.value = projects.value.find(p => p.id === parseInt(selectedProjectId.value));
+    }
+  } catch (e) {
+    console.error("Error loading expenses:", e);
+  }
+};
 
-const saveExpense = () => {
+// save expense
+const saveExpense = async () => {
   if (!selectedProject.value) return;
 
-  const currentExpenses = selectedProject.value.expenses || 0;
-  const oldAmount = editingExpenseId.value
-    ? expenses.value.find((e) => e.id === editingExpenseId.value)?.amount || 0
+  // Check if expense exceeds available funds
+  const currentTotal = totalExpenses.value;
+  const newAmount = expenseForm.value.amount;
+  const oldAmount = editingExpenseId.value 
+    ? expenses.value.find(e => e.id === editingExpenseId.value)?.amount || 0 
     : 0;
+  
+  const newTotal = currentTotal - oldAmount + newAmount;
 
-  const newTotal = currentExpenses - oldAmount + expenseForm.value.amount;
-
-  if (newTotal > selectedProject.value.fundsReceived) {
+  if (newTotal > selectedProject.value.funds_received) {
     errorMessage.value = "Expense exceeds available funds!";
     return;
   }
 
   errorMessage.value = "";
 
-  if (editingExpenseId.value) {
-    const expIndex = expenses.value.findIndex((e) => e.id === editingExpenseId.value);
-    if (expIndex !== -1) {
-      expenses.value[expIndex] = {
-        ...expenses.value[expIndex],
+  try {
+    let url, method, body;
+
+    if (editingExpenseId.value) {
+      // Update existing expense
+      url = `${EXPENSES_API}/update/${editingExpenseId.value}`;
+      method = "POST";
+      body = {
+        description: expenseForm.value.description,
+        amount: expenseForm.value.amount
+      };
+    } else {
+      // Add new expense
+      url = `${EXPENSES_API}/add/${selectedProject.value.id}`;
+      method = "POST";
+      body = {
         description: expenseForm.value.description,
         amount: expenseForm.value.amount,
+        date: new Date().toISOString()
       };
     }
-  } else {
-    expenses.value.push({
-      id: Date.now(),
-      projectId: selectedProject.value.id,
-      description: expenseForm.value.description,
-      amount: expenseForm.value.amount,
-      date: new Date().toISOString(),
+
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
     });
+
+    const data = await res.json();
+    
+    if (data.status === "success") {
+      await loadProjectExpenses(); // Reload expenses
+      expenseForm.value = { description: "", amount: null };
+      editingExpenseId.value = null;
+    } else {
+      alert(data.message || "Error saving expense");
+    }
+  } catch (e) {
+    console.error("Error saving expense:", e);
+    alert("Error connecting to server");
   }
-
-  selectedProject.value.expenses = newTotal;
-
-  saveData();
-  expenseForm.value = { description: "", amount: null };
-  editingExpenseId.value = null;
 };
 
-const deleteExpense = (id) => {
+// delete expense
+const deleteExpense = async (id) => {
   if (!confirm("Are you sure you want to delete this expense?")) return;
 
-  const expIndex = expenses.value.findIndex((e) => e.id === id);
-  if (expIndex !== -1) {
-    const exp = expenses.value[expIndex];
-    expenses.value.splice(expIndex, 1);
+  try {
+    const res = await fetch(`${EXPENSES_API}/delete/${id}`, {
+      method: "POST"
+    });
 
-    const project = projects.value.find((p) => p.id === exp.projectId);
-    if (project) {
-      project.expenses = (project.expenses || 0) - exp.amount;
+    const data = await res.json();
+    
+    if (data.status === "success") {
+      await loadProjectExpenses(); // Reload expenses
+    } else {
+      alert(data.message || "Error deleting expense");
     }
+  } catch (e) {
+    console.error("Error deleting expense:", e);
+    alert("Error connecting to server");
   }
-
-  saveData();
 };
 
+// edit expense
 const editExpense = (expense) => {
-  expenseForm.value = { description: expense.description, amount: expense.amount };
+  expenseForm.value = { 
+    description: expense.description, 
+    amount: parseFloat(expense.amount) 
+  };
   editingExpenseId.value = expense.id;
 };
+
+// format date
+const formatDate = (dateString) => {
+  return new Date(dateString).toLocaleDateString();
+};
+
+// initialize
+onMounted(() => {
+  loadProjects();
+});
 </script>
